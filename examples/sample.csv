@@ -1,0 +1,13 @@
+customer_id,age,city,signup_date,monthly_spend,is_active,tier
+101,29,Chennai,2025-01-15,149.50,true,Gold
+102,34,Bengaluru,2025-02-20,89.00,true,Silver
+103,,Mumbai,2025-03-05,210.75,false,Gold
+104,41,Chennai,2025-03-18,45.25,true,Bronze
+105,27,Hyderabad,2025-04-02,315.00,true,Platinum
+102,34,Bengaluru,2025-02-20,89.00,true,Silver
+106,52,Pune,2025-04-19,120.00,false,Silver
+107,23,Chennai,2025-05-01,,true,Bronze
+108,38,Delhi,2025-05-14,175.40,true,Gold
+109,31,Kolkata,2025-06-03,95.80,false,Silver
+110,45,Chennai,2025-06-22,260.00,true,Platinum
+111,unknown,Bengaluru,2025-07-08,110.20,true,Silver

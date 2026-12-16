@@ -1,0 +1,104 @@
+use std::path::PathBuf;
+
+use clap::{Args, Parser, Subcommand, ValueEnum};
+
+/// RUSTA — Rust Utility for Statistical and Tabular Analysis.
+/// Explore data. Expose quality. Build confidence.
+#[derive(Debug, Parser)]
+#[command(
+    name = "rusta",
+    version,
+    about = "RUSTA — Rust Utility for Statistical and Tabular Analysis",
+    long_about = "RUSTA is a lightweight command-line CSV data profiling and quality analysis tool."
+)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+/// Supported CLI subcommands.
+#[derive(Debug, Subcommand)]
+pub enum Commands {
+    /// Analyze a CSV dataset and produce a profiling and data quality report.
+    Analyze(AnalyzeArgs),
+}
+
+/// Output format for the generated profiling report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum OutputFormat {
+    Text,
+    Json,
+}
+
+/// Arguments for the `analyze` subcommand.
+#[derive(Debug, Args)]
+pub struct AnalyzeArgs {
+    /// Path to the input CSV file.
+    pub file: PathBuf,
+
+    /// Report output format (`text` or `json`). Defaults to `json` when `--output` ends with `.json`, otherwise `text`.
+    #[arg(short, long, value_enum)]
+    pub format: Option<OutputFormat>,
+
+    /// Optional file path to write the generated report to instead of stdout.
+    #[arg(short, long, value_name = "FILE")]
+    pub output: Option<PathBuf>,
+
+    /// Optional field delimiter override (e.g. `,`, `;`, `|`, `\t`, or `tab`).
+    #[arg(short, long, value_name = "CHAR")]
+    pub delimiter: Option<String>,
+
+    /// Enable verbose diagnostic logging and extended report details.
+    #[arg(short, long)]
+    pub verbose: bool,
+}
+
+impl AnalyzeArgs {
+    /// Resolves the effective output format based on `--format` and `--output` extension.
+    pub fn resolved_format(&self) -> OutputFormat {
+        if let Some(fmt) = self.format {
+            return fmt;
+        }
+        if let Some(path) = &self.output {
+            if path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+            {
+                return OutputFormat::Json;
+            }
+        }
+        OutputFormat::Text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cli_format_resolution() {
+        let cli_default = Cli::try_parse_from(["rusta", "analyze", "data.csv"]).unwrap();
+        let Commands::Analyze(args) = cli_default.command;
+        assert_eq!(args.resolved_format(), OutputFormat::Text);
+
+        let cli_out_json =
+            Cli::try_parse_from(["rusta", "analyze", "data.csv", "--output", "report.json"])
+                .unwrap();
+        let Commands::Analyze(args2) = cli_out_json.command;
+        assert_eq!(args2.resolved_format(), OutputFormat::Json);
+
+        let cli_explicit_text = Cli::try_parse_from([
+            "rusta",
+            "analyze",
+            "data.csv",
+            "--format",
+            "text",
+            "--output",
+            "report.json",
+        ])
+        .unwrap();
+        let Commands::Analyze(args3) = cli_explicit_text.command;
+        assert_eq!(args3.resolved_format(), OutputFormat::Text);
+    }
+}

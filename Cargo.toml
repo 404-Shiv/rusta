@@ -1,0 +1,21 @@
+[package]
+name = "rusta"
+version = "0.1.0"
+edition = "2021"
+authors = ["Shiv Sunjey Raaj"]
+description = "RUSTA (Rust Utility for Statistical and Tabular Analysis) — CSV data profiling and quality analysis CLI tool."
+license = "MIT"
+repository = "https://github.com/404-Shiv/rusta"
+readme = "README.md"
+keywords = ["csv", "data-profiling", "statistics", "data-quality", "cli"]
+categories = ["command-line-utilities", "science", "parsing"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+csv = "1.3"
+env_logger = "0.11"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
