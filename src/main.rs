@@ -52,12 +52,14 @@ fn run() -> Result<()> {
             let options = AnalyzeOptions::from_raw_delimiter(args.delimiter.as_deref())
                 .context("Invalid CLI delimiter option")?;
 
-            serve_dataset(&args.file, &options, &args.host, args.port).with_context(|| {
-                format!(
-                    "Failed to start local server on {}:{}",
-                    args.host, args.port
-                )
-            })?;
+            serve_dataset(&args.file, &options, &args.host, args.port, args.dev).with_context(
+                || {
+                    format!(
+                        "Failed to start local server on {}:{}",
+                        args.host, args.port
+                    )
+                },
+            )?;
         }
     }
 

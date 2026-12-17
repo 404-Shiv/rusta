@@ -47,6 +47,10 @@ pub struct ServeArgs {
     /// Enable verbose diagnostic logging.
     #[arg(short, long)]
     pub verbose: bool,
+
+    /// Serve frontend assets directly from the local `web/` directory for live editing.
+    #[arg(long)]
+    pub dev: bool,
 }
 
 /// Output format for the generated profiling report.
@@ -134,11 +138,12 @@ mod tests {
         assert_eq!(args3.resolved_format(), OutputFormat::Text);
 
         let cli_serve =
-            Cli::try_parse_from(["rusta", "serve", "data.csv", "--port", "9090"]).unwrap();
+            Cli::try_parse_from(["rusta", "serve", "data.csv", "--port", "9090", "--dev"]).unwrap();
         let Commands::Serve(serve_args) = cli_serve.command else {
             panic!("expected serve subcommand");
         };
         assert_eq!(serve_args.host, "127.0.0.1");
         assert_eq!(serve_args.port, 9090);
+        assert!(serve_args.dev);
     }
 }

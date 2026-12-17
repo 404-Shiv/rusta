@@ -40,7 +40,7 @@ RUSTA solves this by providing fast, dependency-free terminal and JSON dataset p
 - **Duplicate Row Detection:** Detects duplicate records across all columns using exact field-by-field equality via a length-prefixed 128-bit row fingerprint (first occurrence is kept; subsequent identical rows are counted as duplicates).
 - **Heuristic Data Quality Score (0–100):** Transparent weighted penalty formula combining missingness, duplicate rate, inconsistent values, and column type consistency.
 - **Data Quality Warnings:** Flags missing values, high missing-value rates (`>= 20%`), empty columns, inconsistent/mixed types, potentially constant columns, duplicate/excessive duplicate rows (`>= 10%`), and high-cardinality text columns.
-- **Local Web Workbench (`rusta serve`):** Serves a self-contained interactive dashboard (Overview, Column Deep-Dive with SVG histograms and box plots, Schema Matrix, Data Explorer with anomaly highlighting, JSON Inspector, Dark/Light themes, and drag-and-drop CSV re-profiling via `POST /api/analyze`).
+- **Local Web Report (`rusta serve`):** Serves a minimalist editorial web report from editable `web/` assets (`web/index.html`, `web/styles.css`, `web/app.js`) with `--dev` live-reload support, SVG histograms and box plots, sortable schema table, sample row anomaly highlighting, and live CSV upload via `POST /api/analyze`.
 
 ---
 
@@ -85,6 +85,11 @@ rusta/
 │   └── quality_tests.rs
 ├── examples/
 │   └── sample.csv
+├── web/
+│   ├── index.html       # Editable report document structure
+│   ├── styles.css       # Editorial paper/ink stylesheet & tokens
+│   ├── app.js           # Client rendering, SVG figures, & CSV upload
+│   └── README.md        # Frontend customization guide
 └── .github/
     └── workflows/
         └── rust.yml
@@ -134,8 +139,11 @@ rusta analyze examples/sample.csv --verbose
 # Override delimiter manually (e.g., semicolon or tab)
 rusta analyze dataset.tsv --delimiter tab
 
-# Serve the interactive RUSTA Workbench + JSON API (/api/report, /api/dashboard) on localhost
+# Serve the editorial web report + JSON API on localhost
 rusta serve examples/sample.csv --port 8080
+
+# Live-edit web/index.html, web/styles.css, and web/app.js without recompiling Rust
+rusta serve examples/sample.csv --dev --port 8080
 
 # Display CLI help
 rusta --help

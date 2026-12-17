@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUSTA — Data Profiling Report</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <!-- Document Masthead -->
+    <header class="masthead">
+      <div class="masthead-left">
+        <div class="eyebrow">RUSTA · Tabular &amp; Statistical Profiling Report</div>
+        <h1 class="doc-title" id="docTitle">Loading dataset…</h1>
+        <p class="doc-meta" id="docMeta">Preparing profiling summary…</p>
+      </div>
+      <div class="masthead-actions">
+        <input type="file" id="csvFileInput" accept=".csv,.tsv,.txt,text/csv" hidden />
+        <button class="action-btn action-primary" id="uploadBtn" type="button">Load CSV</button>
+        <button class="action-btn" id="downloadJsonBtn" type="button">Export JSON</button>
+        <button class="action-btn" id="printBtn" type="button">Print / PDF</button>
+      </div>
+    </header>
+
+    <!-- Section Navigation -->
+    <nav class="nav-strip" aria-label="Report sections">
+      <button class="nav-tab active" data-tab="report" type="button">1. Summary Report</button>
+      <button class="nav-tab" data-tab="columns" type="button">2. Column Inspector</button>
+      <button class="nav-tab" data-tab="schema" type="button">3. Schema Table</button>
+      <button class="nav-tab" data-tab="sample" type="button">4. Sample Rows</button>
+      <button class="nav-tab" data-tab="json" type="button">5. Raw JSON</button>
+    </nav>
+
+    <main>
+      <!-- 1. Summary Report -->
+      <section class="tab-panel active" id="tab-report">
+        <section class="kpi-strip" id="kpiStrip"></section>
+
+        <div class="two-col">
+          <section class="doc-section">
+            <h2 class="section-heading">Data Quality Assessment</h2>
+            <div id="qualitySummary"></div>
+          </section>
+
+          <section class="doc-section">
+            <h2 class="section-heading">Detected Column Types</h2>
+            <div id="typeBreakdown"></div>
+          </section>
+        </div>
+
+        <section class="doc-section">
+          <div class="section-bar">
+            <h2 class="section-heading">Data Quality Findings</h2>
+            <div class="filter-inline" id="warnFilters">
+              <button class="text-filter active" data-sev="all" type="button">All</button>
+              <button class="text-filter" data-sev="high" type="button">High</button>
+              <button class="text-filter" data-sev="warning" type="button">Warning</button>
+              <button class="text-filter" data-sev="info" type="button">Note</button>
+            </div>
+          </div>
+          <div id="warningsBlock"></div>
+        </section>
+
+        <section class="doc-section">
+          <div class="section-bar">
+            <h2 class="section-heading">Column Summary</h2>
+            <span class="section-note">Select a column row to inspect distributions</span>
+          </div>
+          <div class="table-scroll" id="summaryTableWrap"></div>
+        </section>
+      </section>
+
+      <!-- 2. Column Inspector -->
+      <section class="tab-panel" id="tab-columns">
+        <div class="inspector-layout">
+          <aside class="inspector-sidebar">
+            <input class="field-input" id="colSearchInput" type="search" placeholder="Filter columns…" />
+            <ul class="col-list" id="colList"></ul>
+          </aside>
+          <article class="inspector-body" id="colDetail"></article>
+        </div>
+      </section>
+
+      <!-- 3. Schema Table -->
+      <section class="tab-panel" id="tab-schema">
+        <section class="doc-section">
+          <div class="section-bar">
+            <h2 class="section-heading">Full Schema Specification</h2>
+            <div class="toolbar-inline">
+              <div class="filter-inline" id="schemaTypeFilters"></div>
+              <input class="field-input field-compact" id="schemaSearchInput" type="search" placeholder="Search columns…" />
+            </div>
+          </div>
+          <div class="table-scroll" id="schemaTableWrap"></div>
+        </section>
+      </section>
+
+      <!-- 4. Sample Rows -->
+      <section class="tab-panel" id="tab-sample">
+        <section class="doc-section">
+          <div class="section-bar">
+            <div>
+              <h2 class="section-heading">Sample Data Records</h2>
+              <p class="section-note" id="sampleNote"></p>
+            </div>
+            <div class="toolbar-inline">
+              <label class="checkbox-label">
+                <input type="checkbox" id="flaggedOnlyCheck" />
+                Flagged rows only
+              </label>
+              <input class="field-input field-compact" id="sampleSearchInput" type="search" placeholder="Filter cell text…" />
+            </div>
+          </div>
+          <div class="table-scroll" id="sampleTableWrap"></div>
+        </section>
+      </section>
+
+      <!-- 5. Raw JSON -->
+      <section class="tab-panel" id="tab-json">
+        <section class="doc-section">
+          <div class="section-bar">
+            <div>
+              <h2 class="section-heading">Machine-Readable JSON Report</h2>
+              <p class="section-note">Equivalent to <code>rusta analyze --format json</code></p>
+            </div>
+            <div class="toolbar-inline">
+              <input class="field-input field-compact" id="jsonSearchInput" type="search" placeholder="Filter lines…" />
+              <button class="action-btn" id="copyJsonBtn" type="button">Copy JSON</button>
+            </div>
+          </div>
+          <pre class="code-block" id="jsonOutput"></pre>
+        </section>
+      </section>
+    </main>
+
+    <footer class="doc-footer">
+      <span>RUSTA — Rust Utility for Statistical and Tabular Analysis</span>
+      <span id="footerMeta"></span>
+    </footer>
+  </div>
+
+  <div class="status-notice" id="statusNotice" role="status" aria-live="polite"></div>
+  <div class="figure-tip" id="figureTip"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
