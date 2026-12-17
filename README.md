@@ -368,4 +368,4 @@ cargo build --release
 
 ## License
 
-Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Shiv Sunjey Raaj.....
+Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 Shiv Sunjey Raaj.
