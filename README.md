@@ -35,11 +35,12 @@ RUSTA solves this by providing fast, dependency-free terminal and JSON dataset p
 - **CSV Loading & Validation:** Validates file existence, rejects empty or header-only files, handles UTF-8 BOMs, supports quoted fields, and auto-detects common delimiters (`,`, `;`, `\t`, `|`) with optional `--delimiter` override.
 - **Automatic Type Detection:** Classifies cells as `Integer`, `Float`, `Boolean` (`true`/`false`/`yes`/`no`), `Date` (calendar-validated ISO dates/datetimes and `DD/MM/YYYY` / `MM/DD/YYYY` forms), or `Text`. Uses an 80% consistency threshold to identify predominantly structured columns with stray invalid values while flagging mixed-type columns safely.
 - **Missing Value Analysis:** Computes total rows, missing count, non-missing count, and missing percentage per column. Empty strings and whitespace-only strings are treated as missing; literal markers such as `"NA"`, `"null"`, or `"unknown"` are intentionally preserved as non-missing text so they appear in type-consistency checks.
-- **Numeric Statistics:** Calculates minimum, maximum, mean, exact median, sample standard deviation (via Welford's online algorithm), sum, and unique value count for `Integer` and `Float` columns while safely skipping non-finite or non-numeric cells.
+- **Numeric Statistics:** Calculates minimum, maximum, mean, exact median, quartiles (`Q1`, `Q3`, `IQR`), Tukey-fence outlier count, 10-bin histogram, sample standard deviation (via Welford's online algorithm), sum, and unique value count for `Integer` and `Float` columns while safely skipping non-finite or non-numeric cells.
 - **Categorical Analysis:** Calculates unique category count, most frequent value, least frequent value, top 10 values, and frequency distribution (bounded at 1,000 entries for ultra-high-cardinality columns).
 - **Duplicate Row Detection:** Detects duplicate records across all columns using exact field-by-field equality via a length-prefixed 128-bit row fingerprint (first occurrence is kept; subsequent identical rows are counted as duplicates).
 - **Heuristic Data Quality Score (0–100):** Transparent weighted penalty formula combining missingness, duplicate rate, inconsistent values, and column type consistency.
 - **Data Quality Warnings:** Flags missing values, high missing-value rates (`>= 20%`), empty columns, inconsistent/mixed types, potentially constant columns, duplicate/excessive duplicate rows (`>= 10%`), and high-cardinality text columns.
+- **Local Web Workbench (`rusta serve`):** Serves a self-contained interactive dashboard (Overview, Column Deep-Dive with SVG histograms and box plots, Schema Matrix, Data Explorer with anomaly highlighting, JSON Inspector, Dark/Light themes, and drag-and-drop CSV re-profiling via `POST /api/analyze`).
 
 ---
 
@@ -76,6 +77,7 @@ rusta/
 │   ├── statistics.rs    # Numeric (Welford + exact median) and categorical accumulators
 │   ├── quality.rs       # Heuristic 0–100 quality score and warning generator
 │   ├── report.rs        # Terminal and JSON report rendering
+│   ├── server.rs        # Local HTTP dashboard and JSON API server
 │   └── errors.rs        # Typed error definitions via thiserror
 ├── tests/
 │   ├── csv_tests.rs
@@ -131,6 +133,9 @@ rusta analyze examples/sample.csv --verbose
 
 # Override delimiter manually (e.g., semicolon or tab)
 rusta analyze dataset.tsv --delimiter tab
+
+# Serve the interactive RUSTA Workbench + JSON API (/api/report, /api/dashboard) on localhost
+rusta serve examples/sample.csv --port 8080
 
 # Display CLI help
 rusta --help

@@ -9,6 +9,17 @@ pub const MAX_DISTRIBUTION_ENTRIES: usize = 1000;
 /// Number of top frequent categories included in `CategoricalStats::top_values`.
 pub const TOP_CATEGORIES_LIMIT: usize = 10;
 
+/// Number of bins used when generating numeric distribution histograms.
+pub const HISTOGRAM_BINS: usize = 10;
+
+/// A single bin in a numeric distribution histogram `[start, end)`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct HistogramBin {
+    pub start: f64,
+    pub end: f64,
+    pub count: usize,
+}
+
 /// Summary statistics for a numerical column (`Integer` or `Float`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct NumericStats {
@@ -17,9 +28,14 @@ pub struct NumericStats {
     pub maximum: f64,
     pub mean: f64,
     pub median: f64,
+    pub q1: f64,
+    pub q3: f64,
+    pub iqr: f64,
+    pub outlier_count: usize,
     pub std_dev: f64,
     pub sum: f64,
     pub unique_values: usize,
+    pub histogram: Vec<HistogramBin>,
 }
 
 /// Frequency summary for a single categorical value.
@@ -45,7 +61,7 @@ pub struct CategoricalStats {
 /// Streaming accumulator for numeric column values.
 ///
 /// Uses Welford's online algorithm for mean and variance, and stores finite values
-/// in memory so an exact median can be computed.
+/// in memory so exact quantiles, outliers, and histograms can be computed.
 #[derive(Debug, Default)]
 pub struct NumericAccumulator {
     count: usize,
@@ -115,7 +131,22 @@ impl NumericAccumulator {
             return None;
         }
 
-        let median = compute_median(&mut self.values)?;
+        self.values.sort_by(f64::total_cmp);
+
+        let median = percentile_sorted(&self.values, 0.50)?;
+        let q1 = percentile_sorted(&self.values, 0.25)?;
+        let q3 = percentile_sorted(&self.values, 0.75)?;
+        let iqr = q3 - q1;
+        let lower_fence = q1 - 1.5 * iqr;
+        let upper_fence = q3 + 1.5 * iqr;
+        let outlier_count = self
+            .values
+            .iter()
+            .filter(|&&v| v < lower_fence || v > upper_fence)
+            .count();
+
+        let histogram = build_histogram(&self.values, self.min, self.max, HISTOGRAM_BINS);
+
         let std_dev = if self.count > 1 {
             (self.m2 / ((self.count - 1) as f64)).sqrt()
         } else {
@@ -128,9 +159,14 @@ impl NumericAccumulator {
             maximum: round_clean(self.max),
             mean: round_clean(self.mean),
             median: round_clean(median),
+            q1: round_clean(q1),
+            q3: round_clean(q3),
+            iqr: round_clean(iqr),
+            outlier_count,
             std_dev: round_clean(std_dev),
             sum: round_clean(self.sum),
             unique_values: self.unique_bits.len(),
+            histogram,
         })
     }
 }
@@ -211,7 +247,7 @@ impl CategoricalAccumulator {
     }
 }
 
-/// Computes the exact median of a non-empty slice in O(N) average time using selection.
+/// Computes the exact median of a slice without modifying the caller's ordering assumptions.
 pub fn compute_median(values: &mut [f64]) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -233,6 +269,64 @@ pub fn compute_median(values: &mut [f64]) -> Option<f64> {
             .unwrap_or(upper_val);
         Some((lower_val + upper_val) / 2.0)
     }
+}
+
+/// Computes a linearly interpolated quantile `q` (`0.0..=1.0`) from an already-sorted slice.
+fn percentile_sorted(sorted: &[f64], q: f64) -> Option<f64> {
+    if sorted.is_empty() {
+        return None;
+    }
+    if sorted.len() == 1 {
+        return Some(sorted[0]);
+    }
+    let pos = q.clamp(0.0, 1.0) * ((sorted.len() - 1) as f64);
+    let lo = pos.floor() as usize;
+    let hi = pos.ceil() as usize;
+    let frac = pos - (lo as f64);
+    Some(sorted[lo] + frac * (sorted[hi] - sorted[lo]))
+}
+
+/// Builds equal-width histogram bins for sorted finite values.
+fn build_histogram(sorted: &[f64], min: f64, max: f64, num_bins: usize) -> Vec<HistogramBin> {
+    if sorted.is_empty() || num_bins == 0 {
+        return Vec::new();
+    }
+    if (max - min).abs() < f64::EPSILON {
+        return vec![HistogramBin {
+            start: round_clean(min),
+            end: round_clean(max),
+            count: sorted.len(),
+        }];
+    }
+
+    let width = (max - min) / (num_bins as f64);
+    let mut counts = vec![0usize; num_bins];
+
+    for &val in sorted {
+        let mut idx = ((val - min) / width).floor() as usize;
+        if idx >= num_bins {
+            idx = num_bins - 1;
+        }
+        counts[idx] += 1;
+    }
+
+    counts
+        .into_iter()
+        .enumerate()
+        .map(|(i, count)| {
+            let start = min + (i as f64) * width;
+            let end = if i + 1 == num_bins {
+                max
+            } else {
+                min + ((i + 1) as f64) * width
+            };
+            HistogramBin {
+                start: round_clean(start),
+                end: round_clean(end),
+                count,
+            }
+        })
+        .collect()
 }
 
 /// Rounds floating-point artifacts to 6 decimal places while preserving exact integers.
@@ -265,8 +359,14 @@ mod tests {
         assert_eq!(stats.maximum, 50.0);
         assert_eq!(stats.mean, 30.0);
         assert_eq!(stats.median, 30.0);
+        assert_eq!(stats.q1, 20.0);
+        assert_eq!(stats.q3, 40.0);
+        assert_eq!(stats.iqr, 20.0);
+        assert_eq!(stats.outlier_count, 0);
         assert_eq!(stats.sum, 150.0);
         assert_eq!(stats.unique_values, 5);
+        assert!(!stats.histogram.is_empty());
+        assert_eq!(stats.histogram.iter().map(|b| b.count).sum::<usize>(), 5);
         assert!((stats.std_dev - 15.811388).abs() < 1e-5);
 
         let mut even_vals = vec![40.0, 10.0, 20.0, 30.0];
@@ -286,8 +386,23 @@ mod tests {
         assert_eq!(stats.maximum, -12.5);
         assert_eq!(stats.mean, -12.5);
         assert_eq!(stats.median, -12.5);
+        assert_eq!(stats.q1, -12.5);
+        assert_eq!(stats.q3, -12.5);
+        assert_eq!(stats.iqr, 0.0);
+        assert_eq!(stats.outlier_count, 0);
         assert_eq!(stats.std_dev, 0.0);
         assert_eq!(stats.sum, -12.5);
+        assert_eq!(stats.histogram.len(), 1);
+    }
+
+    #[test]
+    fn test_numeric_outlier_detection() {
+        let mut acc = NumericAccumulator::new();
+        for v in [10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 100.0] {
+            acc.push(v);
+        }
+        let stats = acc.finalize().expect("outlier stats");
+        assert_eq!(stats.outlier_count, 1);
     }
 
     #[test]

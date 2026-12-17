@@ -4,6 +4,7 @@ use env_logger::Env;
 
 use rusta::analyzer::{analyze_file, write_report_file, AnalyzeOptions};
 use rusta::cli::{Cli, Commands, OutputFormat};
+use rusta::server::serve_dataset;
 
 fn main() {
     if let Err(err) = run() {
@@ -43,6 +44,20 @@ fn run() -> Result<()> {
                     println!();
                 }
             }
+        }
+        Commands::Serve(args) => {
+            let default_level = if args.verbose { "info" } else { "warn" };
+            env_logger::Builder::from_env(Env::default().default_filter_or(default_level)).init();
+
+            let options = AnalyzeOptions::from_raw_delimiter(args.delimiter.as_deref())
+                .context("Invalid CLI delimiter option")?;
+
+            serve_dataset(&args.file, &options, &args.host, args.port).with_context(|| {
+                format!(
+                    "Failed to start local server on {}:{}",
+                    args.host, args.port
+                )
+            })?;
         }
     }
 

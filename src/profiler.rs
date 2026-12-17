@@ -229,7 +229,7 @@ pub fn profile_csv(path: &Path, delimiter_override: Option<u8>) -> Result<Datase
 
 /// Computes a 128-bit field-boundary-aware fingerprint for a CSV record
 /// using two independent hash functions (FNV-1a 64-bit and SipHash).
-fn fingerprint_record(record: &csv::StringRecord) -> (u64, u64) {
+pub(crate) fn fingerprint_record(record: &csv::StringRecord) -> (u64, u64) {
     let mut sip = std::collections::hash_map::DefaultHasher::new();
     let mut fnv: u64 = 0xcbf2_9ce4_8422_2325;
     const FNV_PRIME: u64 = 0x0100_0000_01b3;
