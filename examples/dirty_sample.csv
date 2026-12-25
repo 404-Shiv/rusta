@@ -1,0 +1,11 @@
+order_id;amount;order_date;verified;region;note
+1001;49.90;2026-01-10;yes;South;ok
+1002;125.00;12/01/2026;no;North;
+1003;;2026-01-15;yes;West;missing amount
+1001;49.90;2026-01-10;yes;South;ok
+1004;NA;2026-01-18;true;East;literal NA marker
+1005;88.50;2026-01-20;false;South;ok
+1006;9950.00;2026-01-22;yes;North;outlier amount
+1007;62.25;2026-01-25;yes;West;ok
+1008;74.10;not-a-date;no;East;invalid date
+1009;55.00;2026-01-28;yes;South;ok
